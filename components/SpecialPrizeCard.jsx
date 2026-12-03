@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import Svg, { Defs, Ellipse, LinearGradient as SvgGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
@@ -206,8 +206,8 @@ export default function SpecialPrizeCard({ prize }) {
   const plumes = hasPrize ? PLUMES_PRIZE : PLUMES_COVERED;
 
   const steam = useMemo(() => [0, 1, 2].map(() => new Animated.Value(0)), []);
-  const glint = useRef(new Animated.Value(0)).current;
-  const breathe = useRef(new Animated.Value(0)).current;
+  const glint = useState(() => new Animated.Value(0))[0];
+  const breathe = useState(() => new Animated.Value(0))[0];
   const motes = useMemo(() => MOTES.map(() => new Animated.Value(0)), []);
 
   const native = { useNativeDriver: true };

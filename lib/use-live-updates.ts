@@ -15,7 +15,10 @@ type Handlers = Record<string, (payload: any) => void>;
 export function useLiveUpdates(handlers: Handlers): "live" | "offline" {
   const [status, setStatus] = useState<"live" | "offline">("offline");
   const handlersRef = useRef(handlers);
-  handlersRef.current = handlers;
+  // keep the latest closures without re-subscribing (updated after each commit)
+  useEffect(() => {
+    handlersRef.current = handlers;
+  });
 
   useEffect(() => {
     const socket: Socket = io(API_BASE, { transports: ["websocket"] });
@@ -39,7 +42,6 @@ export function useLiveUpdates(handlers: Handlers): "live" | "offline" {
     // map's *keys* (which events to listen for) are stable across a screen's
     // lifetime even though the closures inside it change each render, which
     // is exactly what handlersRef is for.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return status;

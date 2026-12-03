@@ -22,8 +22,6 @@ import {
 
 const ORANGE = "#FC4A14";
 const TEAL = "#005751";
-const LIGHT_ORANGE = "#FFF0EA";
-const LIGHT_TEAL = "#E8F5F2";
 const WHITE = "#fff";
 
 const BEAM_LOGO = require("../assets/img/beam_logoo.jpg");

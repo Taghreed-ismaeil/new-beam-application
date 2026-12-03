@@ -96,7 +96,10 @@ function StockTab() {
       });
   }, []);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    const t = setTimeout(load);
+    return () => clearTimeout(t);
+  }, [load]);
 
   const patch = (p) => setEditing((e) => (e ? { ...e, ...p } : e));
 
@@ -418,7 +421,10 @@ function LogTab() {
       });
   }, [filter]);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    const t = setTimeout(load);
+    return () => clearTimeout(t);
+  }, [load]);
 
   const when = (iso) => new Date(iso).toLocaleString();
 

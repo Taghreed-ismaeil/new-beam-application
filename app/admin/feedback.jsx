@@ -65,7 +65,10 @@ export default function AdminFeedback() {
       });
   }, [tab]);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    const t = setTimeout(load);
+    return () => clearTimeout(t);
+  }, [load]);
 
   async function changeStatus(item, status) {
     setBusyId(item.id);

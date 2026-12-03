@@ -123,10 +123,11 @@ export default function AdminOrders() {
   );
 
   useEffect(() => {
-    load();
+    const t = setTimeout(load);
+    return () => clearTimeout(t);
   }, [load]);
 
-  const live = useLiveUpdates({
+  useLiveUpdates({
     "order:new": () => load({ quiet: true }),
     "order:updated": () => load({ quiet: true }),
   });
@@ -179,7 +180,6 @@ export default function AdminOrders() {
       openedFromShortcut.current = true;
       openCounterSale();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.sale]);
 
   function openCounterSale() {
@@ -292,31 +292,6 @@ export default function AdminOrders() {
           title={t("ordersTitle")}
           subtitle={
             data === null ? t("loading") : tn("ordersFound", data.total)
-          }
-          right={
-            <View
-              style={[
-                styles.liveChip,
-                dir.row,
-                live === "live" ? styles.liveOn : styles.liveOff,
-              ]}
-            >
-              <View
-                style={[
-                  styles.liveDot,
-                  live === "live" ? styles.dotOn : styles.dotOff,
-                ]}
-              />
-
-              <Text
-                style={[
-                  styles.liveText,
-                  live === "live" ? styles.liveTextOn : styles.liveTextOff,
-                ]}
-              >
-                {t(live === "live" ? "liveOn" : "liveOff")}
-              </Text>
-            </View>
           }
         />
 
@@ -1210,49 +1185,6 @@ const styles = StyleSheet.create({
   },
 
   /* HEADER */
-
-  liveChip: {
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    height: 38,
-    borderRadius: 14,
-  },
-
-  liveOn: {
-    backgroundColor: C.lightTeal,
-  },
-
-  liveOff: {
-    backgroundColor: C.surfaceAlt,
-  },
-
-  liveDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-
-  dotOn: {
-    backgroundColor: C.teal,
-  },
-
-  dotOff: {
-    backgroundColor: C.placeholder,
-  },
-
-  liveText: {
-    fontSize: fs(14.5),
-    fontWeight: "800",
-  },
-
-  liveTextOn: {
-    color: C.teal,
-  },
-
-  liveTextOff: {
-    color: C.muted,
-  },
 
   /* SEARCH */
 

@@ -4,7 +4,7 @@ import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
 import { BlurView } from "expo-blur";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Animated,
   Dimensions,
@@ -30,7 +30,6 @@ const TEAL_500 = "#005751";
 const TEAL_300 = "#5FC9BC";
 const TEAL_150 = "#BDE9E1";
 const TEAL_050 = "#E8F5F2";
-const CARD_BASE = "#FFFBF7";
 const ORANGE_GLINT = "#FC4A14";
 const ORANGE_DARK = "#C94320";
 const LIGHT_ORANGE = "#FFF0EA";
@@ -164,13 +163,13 @@ function playCelebrationSound(source) {
 
 // Confetti cannon — pieces shoot up and out from behind the card, then fall.
 function BurstPiece({ color, delay }) {
-  const p = useRef(new Animated.Value(0)).current;
+  const p = useState(() => new Animated.Value(0))[0];
 
-  const angle = useMemo(() => -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.1, []);
-  const power = useMemo(() => 150 + Math.random() * 190, []);
-  const duration = useMemo(() => 1500 + Math.random() * 900, []);
-  const turns = useMemo(() => (Math.random() > 0.5 ? 1 : -1) * (2 + Math.random() * 3), []);
-  const size = useMemo(() => 6 + Math.random() * 5, []);
+  const angle = useState(() => -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.1)[0];
+  const power = useState(() => 150 + Math.random() * 190)[0];
+  const duration = useState(() => 1500 + Math.random() * 900)[0];
+  const turns = useState(() => (Math.random() > 0.5 ? 1 : -1) * (2 + Math.random() * 3))[0];
+  const size = useState(() => 6 + Math.random() * 5)[0];
 
   useEffect(() => {
     Animated.sequence([
@@ -212,9 +211,9 @@ function BurstPiece({ color, delay }) {
 
 // A single firework: a ring of sparks exploding outward from one point.
 function Firework({ x, y, color, delay }) {
-  const p = useRef(new Animated.Value(0)).current;
+  const p = useState(() => new Animated.Value(0))[0];
   const SPARKS = 14;
-  const radius = useMemo(() => 60 + Math.random() * 45, []);
+  const radius = useState(() => 60 + Math.random() * 45)[0];
 
   useEffect(() => {
     Animated.sequence([
@@ -257,10 +256,10 @@ function Firework({ x, y, color, delay }) {
 }
 
 function EmojiDrop({ emoji, delay, startX }) {
-  const fall = useRef(new Animated.Value(0)).current;
-  const duration = useMemo(() => 2600 + Math.random() * 1600, []);
-  const sway = useMemo(() => (Math.random() - 0.5) * 70, []);
-  const size = useMemo(() => 22 + Math.random() * 14, []);
+  const fall = useState(() => new Animated.Value(0))[0];
+  const duration = useState(() => 2600 + Math.random() * 1600)[0];
+  const sway = useState(() => (Math.random() - 0.5) * 70)[0];
+  const size = useState(() => 22 + Math.random() * 14)[0];
 
   useEffect(() => {
     Animated.sequence([
@@ -291,14 +290,14 @@ function EmojiDrop({ emoji, delay, startX }) {
 }
 
 function ConfettiPiece({ color, delay, startX, shape }) {
-  const fall = useRef(new Animated.Value(0)).current;
-  const spin = useRef(new Animated.Value(0)).current;
+  const fall = useState(() => new Animated.Value(0))[0];
+  const spin = useState(() => new Animated.Value(0))[0];
 
-  const fallDistance = useMemo(() => SCREEN_H * 0.62 + Math.random() * 140, []);
-  const drift = useMemo(() => (Math.random() - 0.5) * 160, []);
-  const duration = useMemo(() => 1700 + Math.random() * 1100, []);
-  const spinDir = useMemo(() => (Math.random() > 0.5 ? 1 : -1), []);
-  const spinTurns = useMemo(() => 2 + Math.random() * 3, []);
+  const fallDistance = useState(() => SCREEN_H * 0.62 + Math.random() * 140)[0];
+  const drift = useState(() => (Math.random() - 0.5) * 160)[0];
+  const duration = useState(() => 1700 + Math.random() * 1100)[0];
+  const spinDir = useState(() => (Math.random() > 0.5 ? 1 : -1))[0];
+  const spinTurns = useState(() => 2 + Math.random() * 3)[0];
 
   useEffect(() => {
     Animated.sequence([
@@ -351,7 +350,7 @@ function ConfettiPiece({ color, delay, startX, shape }) {
 // card, the "teal in every shade" wash that makes the backdrop feel alive
 // instead of a flat gradient.
 function GlowOrbs({ colorA, colorB }) {
-  const drift = useRef(new Animated.Value(0)).current;
+  const drift = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
     Animated.loop(
@@ -370,7 +369,7 @@ function GlowOrbs({ colorA, colorB }) {
         }),
       ]),
     ).start();
-  }, []);
+  }, [drift]);
 
   const shiftA = drift.interpolate({ inputRange: [0, 1], outputRange: [0, 26] });
   const shiftB = drift.interpolate({ inputRange: [0, 1], outputRange: [0, -22] });
@@ -411,8 +410,8 @@ function GlowOrbs({ colorA, colorB }) {
 }
 
 function Sparkles({ color }) {
-  const spin = useRef(new Animated.Value(0)).current;
-  const pulse = useRef(new Animated.Value(0)).current;
+  const spin = useState(() => new Animated.Value(0))[0];
+  const pulse = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
     Animated.loop(
@@ -440,7 +439,7 @@ function Sparkles({ color }) {
         }),
       ]),
     ).start();
-  }, []);
+  }, [pulse, spin]);
 
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.05] });
@@ -470,7 +469,11 @@ function Sparkles({ color }) {
  * the collection tile) and by the lucky wheel (pass `prize` instead: an emoji,
  * a badge text, an optional voucher code and button label replace the tile).
  */
-export default function RarityCelebration({ tier, itemName, apiResult, onContinue, prize }) {
+// `inline`: draw the celebration as the screen itself instead of in a native <Modal>.
+// The scan screen needs this: the result arrives while the system camera is still
+// closing, and iOS refuses to present a Modal during that — the screen just stayed
+// blank, the scan had already counted, and customers scanned again.
+export default function RarityCelebration({ tier, itemName, apiResult, onContinue, prize, inline = false }) {
   const cfg = TIERS[tier] || TIERS.normal;
   const { t, isRTL } = useAppLang();
   const item = apiResult?.item;
@@ -484,19 +487,20 @@ export default function RarityCelebration({ tier, itemName, apiResult, onContinu
   const [modalVisible, setModalVisible] = useState(true);
 
   function handleContinue() {
+    if (inline) return onContinue();
     setModalVisible(false);
     if (Platform.OS !== "ios") onContinue();
   }
 
-  const cardScale = useRef(new Animated.Value(0.88)).current;
-  const cardOpacity = useRef(new Animated.Value(0)).current;
-  const glow = useRef(new Animated.Value(0)).current;
-  const badgeBounce = useRef(new Animated.Value(0)).current;
-  const flash = useRef(new Animated.Value(cfg.flash)).current;
-  const pulse = useRef(new Animated.Value(0)).current;
+  const cardScale = useState(() => new Animated.Value(0.88))[0];
+  const cardOpacity = useState(() => new Animated.Value(0))[0];
+  const glow = useState(() => new Animated.Value(0))[0];
+  const badgeBounce = useState(() => new Animated.Value(0))[0];
+  const flash = useState(() => new Animated.Value(cfg.flash))[0];
+  const pulse = useState(() => new Animated.Value(0))[0];
 
   // Waves ~0.9s apart so the confetti keeps coming instead of one single drop.
-  const confetti = useMemo(
+  const confetti = useState(
     () =>
       Array.from({ length: cfg.confettiCount }, (_, i) => ({
         key: i,
@@ -505,10 +509,9 @@ export default function RarityCelebration({ tier, itemName, apiResult, onContinu
         startX: Math.random() * SCREEN_W,
         shape: i % 3 === 0 ? "round" : "rect",
       })),
-    [tier],
-  );
+  )[0];
 
-  const bursts = useMemo(
+  const bursts = useState(
     () =>
       Array.from({ length: cfg.burstCount }, (_, i) => ({
         key: i,
@@ -516,10 +519,9 @@ export default function RarityCelebration({ tier, itemName, apiResult, onContinu
         // super gets a second cannon shot on the final chord
         delay: tier === "super" && i % 2 ? 1600 : 120 + Math.random() * 120,
       })),
-    [tier],
-  );
+  )[0];
 
-  const fireworks = useMemo(
+  const fireworks = useState(
     () =>
       Array.from({ length: cfg.fireworks }, (_, i) => ({
         key: i,
@@ -528,10 +530,9 @@ export default function RarityCelebration({ tier, itemName, apiResult, onContinu
         color: cfg.fireworkColors[i % cfg.fireworkColors.length],
         delay: 500 + i * 420,
       })),
-    [tier],
-  );
+  )[0];
 
-  const emojis = useMemo(
+  const emojis = useState(
     () =>
       Array.from({ length: cfg.emojiCount }, (_, i) => ({
         key: i,
@@ -539,10 +540,12 @@ export default function RarityCelebration({ tier, itemName, apiResult, onContinu
         delay: 300 + Math.random() * 2600,
         startX: Math.random() * (SCREEN_W - 30),
       })),
-    [tier],
-  );
+  )[0];
 
+  // cfg is derived from tier, so tier is the real dependency
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => fireHaptics(cfg.haptic), [tier]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => playCelebrationSound(cfg.sound), [tier]);
 
   useEffect(() => {
@@ -586,14 +589,7 @@ export default function RarityCelebration({ tier, itemName, apiResult, onContinu
     outputRange: [1, tier === "super" ? 1.07 : 1.04],
   });
 
-  return (
-    <Modal
-      visible={modalVisible}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onDismiss={onContinue}
-    >
+  const body = (
       <View style={styles.overlay}>
         <LinearGradient
           colors={[LIGHT_ORANGE, LIGHT_ORANGE_DEEP]}
@@ -712,6 +708,19 @@ export default function RarityCelebration({ tier, itemName, apiResult, onContinu
           />
         )}
       </View>
+  );
+
+  if (inline) return body;
+
+  return (
+    <Modal
+      visible={modalVisible}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onDismiss={onContinue}
+    >
+      {body}
     </Modal>
   );
 }

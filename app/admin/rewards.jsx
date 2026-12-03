@@ -190,7 +190,10 @@ function CollectiblesTab({
       .catch(() => setMenuItems([]));
   }, []);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    const t = setTimeout(load);
+    return () => clearTimeout(t);
+  }, [load]);
 
   async function addLayer() {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -777,7 +780,10 @@ function ScansTab() {
       });
   }, [filter]);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    const t = setTimeout(load);
+    return () => clearTimeout(t);
+  }, [load]);
 
   const when = (iso) => new Date(iso).toLocaleString();
 
@@ -1008,7 +1014,8 @@ function VouchersTab({ setBanner }) {
   );
 
   useEffect(() => {
-    load(1);
+    const t = setTimeout(() => load(1));
+    return () => clearTimeout(t);
   }, [load]);
 
   const hasMore = (data?.vouchers?.length ?? 0) < (data?.total ?? 0);
@@ -1261,7 +1268,10 @@ function StatsTab() {
     fetchLoyaltyStats().then(setStats).catch(setError);
   }, []);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    const t = setTimeout(load);
+    return () => clearTimeout(t);
+  }, [load]);
 
   if (error) return <ErrorState error={error} onRetry={load} />;
   if (stats === null) return <Loading />;

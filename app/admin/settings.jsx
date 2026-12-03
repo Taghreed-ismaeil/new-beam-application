@@ -51,7 +51,10 @@ export default function AdminSettings() {
       .catch(setError);
   }, []);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    const t = setTimeout(load);
+    return () => clearTimeout(t);
+  }, [load]);
 
   const patch = (p) => setSettings((s) => (s ? { ...s, ...p } : s));
   const patchPayments = (p) => setSettings((s) => (s ? { ...s, payments: { ...s.payments, ...p } } : s));
@@ -183,7 +186,7 @@ export default function AdminSettings() {
                 onChangeText={(v) => patch({ email: v })}
                 autoCapitalize="none"
                 keyboardType="email-address"
-                placeholder="hello@beem.jo"
+                placeholder="info@beam-shawerma.com"
                 style={{ textAlign: "left", writingDirection: "ltr" }}
               />
               <Field label={t("fieldAddressEn")} value={settings.addressEn ?? ""} onChangeText={(v) => patch({ addressEn: v })} placeholder="Amman, Jordan" />

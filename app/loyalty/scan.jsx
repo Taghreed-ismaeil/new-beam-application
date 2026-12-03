@@ -333,8 +333,10 @@ const GIFT_TOKEN = "BEEM_GIFT_QR";
 const REASON_KEYS = {
   already_completed: "loyErrAlreadyCompleted",
   no_credit: "loyErrNoCredit",
-  invalid_qr: "loyErrNothing",
+  invalid_qr: "loyErrInvalidQr",
+  nothing_to_reveal: "loyErrNothing",
   all_completed: "loyErrAllCompleted",
+  network: "loyErrNetwork",
 };
 
 export default function LoyaltyScanScreen() {
@@ -360,6 +362,18 @@ export default function LoyaltyScanScreen() {
     }
   }
 
+  // The server answers a rejected scan with an error status (404 invalid_qr, …) whose body
+  // still says why — show that reason instead of a blanket "something went wrong".
+  function scanFailure(e) {
+    if (e?.data?.reason) return { accepted: false, ...e.data };
+    if (e?.data?.error === "invalid_input") {
+      return { accepted: false, reason: "invalid_qr", message: "This QR doesn't belong to the restaurant" };
+    }
+    // no HTTP status at all = the request never reached the server (offline / timed out)
+    if (!e?.status) return { accepted: false, reason: "network", message: t("loyErrNetwork") };
+    return { accepted: false, message: t("loyErrGeneric") };
+  }
+
   async function onDecode(token) {
     if (token === WHEEL_TOKEN) {
       router.push("/loyalty/wheel");
@@ -380,12 +394,11 @@ export default function LoyaltyScanScreen() {
           return;
         }
 
-        showScanResult(res);
-      } catch {
-        setResult({
-          accepted: false,
-          message: t("loyErrGeneric"),
-        });
+        showScanResult(
+          res?.reason === "invalid_qr" ? { ...res, reason: "nothing_to_reveal" } : res,
+        );
+      } catch (e) {
+        setResult(scanFailure(e));
       } finally {
         setBusy(false);
       }
@@ -412,11 +425,8 @@ export default function LoyaltyScanScreen() {
         }
 
         showScanResult(res);
-      } catch {
-        setResult({
-          accepted: false,
-          message: t("loyErrGeneric"),
-        });
+      } catch (e) {
+        setResult(scanFailure(e));
       } finally {
         setBusy(false);
       }
@@ -437,11 +447,8 @@ export default function LoyaltyScanScreen() {
       } else {
         showScanResult(res);
       }
-    } catch {
-      setResult({
-        accepted: false,
-        message: t("loyErrGeneric"),
-      });
+    } catch (e) {
+      setResult(scanFailure(e));
     } finally {
       setBusy(false);
     }
@@ -465,11 +472,8 @@ export default function LoyaltyScanScreen() {
         });
 
         showScanResult(res);
-      } catch {
-        setResult({
-          accepted: false,
-          message: t("loyErrGeneric"),
-        });
+      } catch (e) {
+        setResult(scanFailure(e));
       } finally {
         setBusy(false);
       }
@@ -486,11 +490,8 @@ export default function LoyaltyScanScreen() {
       });
 
       showScanResult(res);
-    } catch {
-      setResult({
-        accepted: false,
-        message: t("loyErrGeneric"),
-      });
+    } catch (e) {
+      setResult(scanFailure(e));
     } finally {
       setBusy(false);
     }
@@ -508,8 +509,11 @@ export default function LoyaltyScanScreen() {
     setPendingRarity(null);
   }
 
+  // Back to the Gifts page it came from — pushing a new one each time stacked
+  // Gifts → Scan → Gifts → Scan… and after a few scans the camera stopped opening.
   function goToRarityItem() {
-    router.push("/loyalty");
+    if (router.canGoBack()) router.back();
+    else router.replace("/loyalty");
   }
 
   if (activeRarity) {
@@ -519,6 +523,7 @@ export default function LoyaltyScanScreen() {
         itemName={activeRarity.item.itemName}
         apiResult={activeRarity.apiResult}
         onContinue={goToRarityItem}
+        inline
       />
     );
   }
@@ -604,7 +609,9 @@ export default function LoyaltyScanScreen() {
 
                 {result.completed && (
                   <View style={styles.voucherBox}>
-                    <Text style={styles.voucherTitle}>{t("loyCongratsWon")}</Text>
+                    <Text style={styles.voucherTitle}>
+                      {t("loyCongratsWon")}
+                    </Text>
 
                     <Text style={styles.voucherReward}>
                       {result.item.rewardValue}

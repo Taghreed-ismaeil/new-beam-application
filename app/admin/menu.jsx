@@ -128,7 +128,10 @@ export default function AdminMenu() {
       .catch(() => setIngredients([]));
   }, []);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    const t = setTimeout(load);
+    return () => clearTimeout(t);
+  }, [load]);
 
   const itemCount = useMemo(
     () => (categories ?? []).reduce((n, c) => n + (c.items?.length ?? 0), 0),

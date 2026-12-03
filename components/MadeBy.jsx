@@ -3,50 +3,101 @@ import { StyleSheet, View } from "react-native";
 import { useAppLang } from "@/lib/app-lang";
 import { Text } from "@/lib/arabic-font";
 
+// Beam brand colours (same teal/orange as the rest of the app)
+const TEAL = "#005751";
+const ORANGE = "#FC4A14";
+
 /**
- * Small "Created by Virelix Solution" credit at the very end of a page's
- * scroll content — the same line the home page's footer shows. Pass `light`
- * on dark backgrounds. Sits at the bottom of the screen even when the page is
- * short, as long as the scroll content has `flexGrow: 1`.
+ * "Designed & developed by Virelix Solutions" credit, shown on the intro video
+ * and the login/register screen only. A small orange dot between two hairlines,
+ * a soft teal label, then the brand name in teal + orange. Pass `light` when it
+ * sits over the intro video: it then gets a soft cream card so it stays readable.
  */
 export default function MadeBy({ light = false, style }) {
   const { t, dir } = useAppLang();
 
   return (
-    <View style={[styles.wrap, style]}>
-      <View style={[styles.line, light && styles.lineLight]} />
-      <Text style={[styles.text, light && styles.textLight, dir.noSpacing]}>{t("footerCreated")}</Text>
-      <View style={[styles.line, light && styles.lineLight]} />
+    <View
+      style={[styles.wrap, light && styles.card, style]}
+      accessible
+      accessibilityLabel={`${t("footerCreated")} Virelix Solutions`}
+    >
+      <View style={styles.ornament}>
+        <View style={styles.hairline} />
+        <View style={styles.dot} />
+        <View style={styles.hairline} />
+      </View>
+      <Text style={[styles.label, dir.noSpacing]}>{t("footerCreated")}</Text>
+      {/* the brand stays left-to-right in both languages */}
+      <Text style={styles.brand}>
+        <Text style={styles.brandMain}>Virelix</Text>
+        <Text style={styles.brandSub}> Solutions</Text>
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: {
-    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
     marginTop: "auto",
-    paddingVertical: 18,
+    paddingVertical: 22,
     paddingHorizontal: 24,
   },
-  line: {
-    width: 26,
-    height: 1,
-    backgroundColor: "rgba(23,32,31,0.18)",
+  card: {
+    alignSelf: "center",
+    marginBottom: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 26,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,249,244,0.9)",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(252,74,20,0.18)",
+    shadowColor: TEAL,
+    shadowOpacity: 0.12,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
-  lineLight: {
-    backgroundColor: "rgba(255,255,255,0.35)",
+  ornament: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 8,
   },
-  text: {
-    color: "rgba(23,32,31,0.45)",
+  hairline: {
+    width: 22,
+    height: StyleSheet.hairlineWidth * 2,
+    backgroundColor: "rgba(0,87,81,0.25)",
+  },
+  dot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: ORANGE,
+    opacity: 0.85,
+  },
+  label: {
+    color: "rgba(0,87,81,0.6)",
     fontSize: 11.5,
-    fontWeight: "700",
-    letterSpacing: 0.4,
+    fontWeight: "500",
+    letterSpacing: 0.8,
     textAlign: "center",
+    marginBottom: 3,
   },
-  textLight: {
-    color: "rgba(255,255,255,0.7)",
+  brand: {
+    fontSize: 15.5,
+    letterSpacing: 1.1,
+    textAlign: "center",
+    writingDirection: "ltr",
+  },
+  brandMain: {
+    color: TEAL,
+    fontWeight: "700",
+  },
+  brandSub: {
+    color: ORANGE,
+    fontWeight: "500",
   },
 });

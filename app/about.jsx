@@ -1,4 +1,3 @@
-import MadeBy from "@/components/MadeBy";
 import BackButton from "@/components/BackButton";
 import { router, useFocusEffect } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -18,7 +17,6 @@ import { Text } from "@/lib/arabic-font";
 
 const ORANGE = "#FC4A14";
 const TEAL = "#005751";
-const CREAM = "#FFF9F4";
 const DARK = "#17201F";
 const MUTED = "#68706E";
 const LIGHT_TEAL = "#E8F5F2";
@@ -374,7 +372,6 @@ export default function AboutScreen() {
           </View>
         </View>
         */}
-        <MadeBy />
       </ScrollView>
     </View>
   );

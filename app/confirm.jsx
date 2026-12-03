@@ -1,5 +1,4 @@
 import BackButton from "@/components/BackButton";
-import MadeBy from "@/components/MadeBy";
 import QrScanner from "@/components/QrScanner";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
@@ -546,7 +545,6 @@ export default function CheckoutScreen() {
             </Animated.View>
           </View>
         )}
-        <MadeBy />
       </ScrollView>
     </View>
   );

@@ -12,8 +12,10 @@ export const LOCAL_STORAGE_DIR = path.resolve(__dirname, '../../public/local-sto
 const client = useLocalStorage
   ? null
   : new S3Client({
-      region: 'auto',
-      endpoint: `https://${env.r2.accountId}.r2.cloudflarestorage.com`,
+      region: env.r2.region,
+      endpoint: env.r2.endpoint || `https://${env.r2.accountId}.r2.cloudflarestorage.com`,
+      // self-hosted S3 stores address buckets by path, not by subdomain
+      forcePathStyle: Boolean(env.r2.endpoint),
       credentials: {
         accessKeyId: env.r2.accessKeyId,
         secretAccessKey: env.r2.secretAccessKey,

@@ -84,7 +84,10 @@ export default function AdminMedia() {
       });
   }, [tab]);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    const t = setTimeout(load);
+    return () => clearTimeout(t);
+  }, [load]);
 
   async function review(post, status) {
     setBusyId(post.id);

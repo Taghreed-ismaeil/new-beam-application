@@ -114,7 +114,10 @@ function SuppliersTab() {
       .catch(() => setIngredients([]));
   }, []);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    const t = setTimeout(load);
+    return () => clearTimeout(t);
+  }, [load]);
 
   const patch = (p) => setEditing((e) => (e ? { ...e, ...p } : e));
 
@@ -355,7 +358,10 @@ function OrdersTab() {
       });
   }, [filter]);
 
-  useEffect(loadOrders, [loadOrders]);
+  useEffect(() => {
+    const t = setTimeout(loadOrders);
+    return () => clearTimeout(t);
+  }, [loadOrders]);
 
   useEffect(() => {
     fetchSuppliers().then((d) => setSuppliers(d.suppliers ?? [])).catch(() => setSuppliers([]));

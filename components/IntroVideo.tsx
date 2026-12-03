@@ -3,9 +3,22 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef, useState } from "react";
-import { Animated, AppState, Pressable, StyleSheet } from "react-native";
+import { Animated, AppState, Platform, Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import MadeBy from "@/components/MadeBy";
 import { preloadCustomerContent } from "@/lib/preload";
+
+// On web, expo-video calls HTMLVideoElement.play() without handling the returned
+// promise, so when the player is paused/released before playback starts (e.g. the
+// intro is skipped or remounted) the browser logs an unhandled AbortError. It's
+// harmless, so swallow only that exact rejection.
+if (Platform.OS === "web" && typeof window !== "undefined") {
+  window.addEventListener("unhandledrejection", (e) => {
+    const r = e.reason;
+    if (r?.name === "AbortError" && String(r.message).includes("play()")) e.preventDefault();
+  });
+}
 
 const introVideo = require("@/assets/video/intro.mp4");
 
@@ -39,7 +52,9 @@ export default function IntroVideo() {
   const pathname = usePathname();
   const [isAdmin] = useState(() => pathname.startsWith("/admin"));
   const pathRef = useRef(pathname);
-  pathRef.current = pathname;
+  useEffect(() => {
+    pathRef.current = pathname;
+  }, [pathname]);
 
   // Coming back after a long break plays the intro again (bumping the key
   // remounts the player so it starts from the first frame). A quick trip to
@@ -70,8 +85,9 @@ export default function IntroVideo() {
 
 function IntroVideoPlayer() {
   const [visible, setVisible] = useState(true);
-  const opacity = useRef(new Animated.Value(1)).current;
+  const opacity = useState(() => new Animated.Value(1))[0];
   const finishing = useRef(false);
+  const insets = useSafeAreaInsets();
 
   const player = useVideoPlayer(introVideo, (p) => {
     p.loop = false;
@@ -110,6 +126,8 @@ function IntroVideoPlayer() {
       clearTimeout(splashTimer);
       clearTimeout(failsafe);
     };
+    // runs once per intro; `finish` is guarded by finishing.current
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (!visible) return null;
@@ -126,6 +144,9 @@ function IntroVideoPlayer() {
           onFirstFrameRender={hideSplash}
         />
       </Pressable>
+      <View pointerEvents="none" style={[styles.credit, { paddingBottom: insets.bottom + 8 }]}>
+        <MadeBy light style={null} />
+      </View>
     </Animated.View>
   );
 }
@@ -135,5 +156,11 @@ const styles = StyleSheet.create({
     backgroundColor: INTRO_BG,
     zIndex: 9999,
     elevation: 9999,
+  },
+  credit: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
 });

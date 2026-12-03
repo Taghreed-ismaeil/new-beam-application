@@ -100,10 +100,11 @@ export default function AdminReservations() {
   );
 
   useEffect(() => {
-    load();
+    const t = setTimeout(load);
+    return () => clearTimeout(t);
   }, [load]);
 
-  const live = useLiveUpdates({
+  useLiveUpdates({
     "reservation:new": () => load({ quiet: true }),
     "reservation:updated": () => load({ quiet: true }),
     "table:updated": () => load({ quiet: true }),
@@ -199,14 +200,6 @@ export default function AdminReservations() {
                   total: data.today?.total ?? 0,
                   people: data.today?.people ?? 0,
                 })
-          }
-          right={
-            <View style={[styles.liveChip, dir.row, live === "live" ? styles.liveOn : styles.liveOff]}>
-              <View style={[styles.liveDot, live === "live" ? styles.dotOn : styles.dotOff]} />
-              <Text style={[styles.liveText, live === "live" ? styles.liveTextOn : styles.liveTextOff]}>
-                {t(live === "live" ? "liveOn" : "liveOff")}
-              </Text>
-            </View>
           }
         />
 
@@ -577,15 +570,6 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 110 },
   body: { paddingHorizontal: 20 },
 
-  liveChip: { alignItems: "center", gap: 5, paddingHorizontal: 10, height: 38, borderRadius: 13 },
-  liveOn: { backgroundColor: C.lightTeal },
-  liveOff: { backgroundColor: C.surfaceAlt },
-  liveDot: { width: 6, height: 6, borderRadius: 3 },
-  dotOn: { backgroundColor: C.teal },
-  dotOff: { backgroundColor: C.placeholder },
-  liveText: { fontSize: fs(14), fontWeight: "800" },
-  liveTextOn: { color: C.teal },
-  liveTextOff: { color: C.muted },
 
   tabs: { gap: 8, marginBottom: 14 },
   tab: { flex: 1, paddingVertical: 10, borderRadius: 13, backgroundColor: C.surfaceAlt, alignItems: "center" },

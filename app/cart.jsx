@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 
 import BackButton from "@/components/BackButton";
-import MadeBy from "@/components/MadeBy";
+import CartIcon from "@/components/CartIcon";
 import { OfferCountdownChip } from "@/components/OfferCountdown";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
@@ -10,8 +10,6 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
-  Platform,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
@@ -34,17 +32,6 @@ const DARK = "#17201F";
 const MUTED = "#68706E";
 const WHITE = "#FFFFFF";
 
-// Status label keys in lib/app-strings.ts (same as the orders screen)
-const STATUS_LABEL = {
-  pending: "statusPending",
-  accepted: "statusAccepted",
-  preparing: "statusPreparing",
-  ready: "statusReady",
-  out_for_delivery: "statusOnTheWay",
-  completed: "statusCompleted",
-  cancelled: "statusCancelled",
-};
-
 export default function CartScreen() {
   const {
     lines,
@@ -62,7 +49,7 @@ export default function CartScreen() {
   // Items added before the cart stored images: look their image up in the menu
   const [menuImages, setMenuImages] = useState({});
 
-  // Opened from the WhatsApp receipt's "edit" link (beemres://cart?editOrder=12):
+  // Opened from the WhatsApp receipt's "edit" link (beamshawerma://cart?editOrder=12):
   // load that order into the cart. The server says what's still allowed (order.can):
   // full edit until the kitchen starts, then only adding items, then nothing.
   const { editOrder } = useLocalSearchParams();
@@ -92,7 +79,8 @@ export default function CartScreen() {
   }, [editOrder, user, authLoading]);
 
   // The customer's latest order that isn't finished yet, refreshed whenever the
-  // cart is opened, so the right button shows as the restaurant moves it along.
+  // cart is opened: keeps an order being edited in step with the kitchen. (Its
+  // tracker lives on the order-tracking page, not here.)
   const [activeOrder, setActiveOrder] = useState(null);
 
   useFocusEffect(
@@ -131,36 +119,6 @@ export default function CartScreen() {
     }, [user, editing?.orderId, editing?.mode]),
   );
 
-  // Asks before throwing away items already in the cart (web has no Alert buttons)
-  function confirmReplace(run) {
-    const unrelated = lines.length > 0 && editing?.orderId !== activeOrder?.id;
-    if (!unrelated) return run();
-    if (Platform.OS === "web") {
-      if (window.confirm(t("cartReplaceConfirm"))) run();
-      return;
-    }
-    Alert.alert(t("cartReplaceConfirm"), "", [
-      { text: t("cancel"), style: "cancel" },
-      { text: t("cartReplaceOk"), style: "destructive", onPress: run },
-    ]);
-  }
-
-  function editActive() {
-    confirmReplace(() =>
-      apiRequest(`/api/orders/${activeOrder.id}`)
-        .then(({ order }) => {
-          setActiveOrder(order);
-          if (order.can?.edit) startEditing(order, menuImages);
-          else if (order.can?.add) startAdding(order);
-        })
-        .catch(() => setEditNotice(t("cartEditMissing"))),
-    );
-  }
-
-  function addToActive() {
-    confirmReplace(() => startAdding(activeOrder));
-  }
-
   // Add mode: append the cart's lines to the order instead of placing a new one
   const [adding, setAdding] = useState(false);
 
@@ -193,8 +151,14 @@ export default function CartScreen() {
   }
 
   const addMode = editing?.mode === "add";
-  // the order box hides while that same order is already open in the cart
-  const showActive = activeOrder && editing?.orderId !== activeOrder.id;
+
+  // a line's item page, to change its size / extras / notes
+  function openLine(menuItemId) {
+    router.push({
+      pathname: "/item/[id]",
+      params: { id: String(menuItemId), fromCart: "1" },
+    });
+  }
 
   useEffect(() => {
     apiRequestCached("/api/menu", (data) => {
@@ -236,6 +200,22 @@ export default function CartScreen() {
             <Text style={[styles.title, dir.text]}>{t("cartTitle")}</Text>
           </View>
         </View>
+
+        {/* back to the menu for more, straight away */}
+        {lines.length > 0 && (
+          <TouchableOpacity
+            style={[styles.addMoreBtn, dir.row]}
+            onPress={() => router.push("/menu")}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+          >
+            <View style={styles.addMoreIcon}>
+              <Ionicons name="add" size={18} color={WHITE} />
+            </View>
+            <Text style={styles.addMoreText}>{t("cartAddMore")}</Text>
+            <Ionicons name={dir.chevron} size={16} color={TEAL} />
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* =====================================================
@@ -276,62 +256,6 @@ export default function CartScreen() {
         </Text>
       )}
 
-      {showActive && (
-        <View style={styles.activeBox}>
-          {/* "Order #28 · waiting"  ...  [Track] */}
-          <View style={[styles.activeTop, dir.row]}>
-            <View style={styles.activeInfo}>
-              <Text style={[styles.activeTitle, dir.text]} numberOfLines={1}>
-                {t("cartActiveOrder", { id: activeOrder.id })}
-              </Text>
-              <View style={[styles.activeStatusRow, dir.row]}>
-                <Ionicons name="time-outline" size={13} color={TEAL} />
-                <Text style={styles.activeStatus}>
-                  {t(STATUS_LABEL[activeOrder.status] ?? "statusPending")}
-                </Text>
-              </View>
-            </View>
-
-            <TouchableOpacity
-              style={styles.trackPill}
-              onPress={() => router.push(`/order-tracking/${activeOrder.id}`)}
-              activeOpacity={0.8}
-              hitSlop={6}
-            >
-              <Text style={styles.trackPillText}>{t("cartTrackOrder")}</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* before the kitchen starts: change the order or add to it; after: add only */}
-          {(activeOrder.can?.edit || activeOrder.can?.add) && (
-            <View style={[styles.activeActions, dir.row]}>
-              {activeOrder.can?.edit && (
-                <TouchableOpacity
-                  style={[styles.actionBtn, styles.actionBtnLight]}
-                  onPress={editActive}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons name="create-outline" size={16} color={ORANGE} />
-                  <Text style={[styles.actionBtnText, { color: ORANGE }]}>
-                    {t("cartChooseEdit")}
-                  </Text>
-                </TouchableOpacity>
-              )}
-              <TouchableOpacity
-                style={[styles.actionBtn, styles.actionBtnTeal]}
-                onPress={addToActive}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="add" size={17} color={WHITE} />
-                <Text style={[styles.actionBtnText, { color: WHITE }]}>
-                  {t("cartChooseAdd")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
-        </View>
-      )}
-
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
@@ -339,12 +263,21 @@ export default function CartScreen() {
         {lines.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyIconCircle}>
-              <Text style={styles.emptyIcon}>🛒</Text>
+              <CartIcon size={50} />
             </View>
 
             <Text style={styles.emptyTitle}>{t("cartEmpty")}</Text>
 
             <Text style={styles.emptyText}>{t("cartEmptyText")}</Text>
+
+            <TouchableOpacity
+              style={[styles.browseBtn, dir.row]}
+              onPress={() => router.push("/menu")}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="restaurant-outline" size={17} color={WHITE} />
+              <Text style={styles.browseBtnText}>{t("cartBrowseMenu")}</Text>
+            </TouchableOpacity>
           </View>
         ) : (
           lines.map((l) => (
@@ -353,12 +286,7 @@ export default function CartScreen() {
               <TouchableOpacity
                 style={[styles.lineOpen, dir.row]}
                 activeOpacity={0.7}
-                onPress={() =>
-                  router.push({
-                    pathname: "/item/[id]",
-                    params: { id: String(l.menuItemId), fromCart: "1" },
-                  })
-                }
+                onPress={() => openLine(l.menuItemId)}
               >
                 <Image
                   source={(() => {
@@ -424,19 +352,30 @@ export default function CartScreen() {
                 </TouchableOpacity>
               </View>
 
-              {/* Delete the whole line in one tap */}
-              <TouchableOpacity
-                onPress={() => remove(l.menuItemId)}
-                style={styles.deleteBtn}
-                activeOpacity={0.7}
-                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-              >
-                <Ionicons name="trash-outline" size={18} color={ORANGE} />
-              </TouchableOpacity>
+              {/* edit opens the item's page; the bin deletes the whole line */}
+              <View style={styles.lineActions}>
+                <TouchableOpacity
+                  onPress={() => openLine(l.menuItemId)}
+                  style={styles.editBtn}
+                  activeOpacity={0.7}
+                  hitSlop={{ top: 6, bottom: 4, left: 6, right: 6 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("cartEditItem")}
+                >
+                  <Ionicons name="create-outline" size={17} color={TEAL} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => remove(l.menuItemId)}
+                  style={styles.deleteBtn}
+                  activeOpacity={0.7}
+                  hitSlop={{ top: 4, bottom: 6, left: 6, right: 6 }}
+                >
+                  <Ionicons name="trash-outline" size={17} color={ORANGE} />
+                </TouchableOpacity>
+              </View>
             </View>
           ))
         )}
-        <MadeBy />
       </ScrollView>
 
       {/* =====================================================
@@ -517,73 +456,6 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     color: MUTED,
     fontSize: 12.5,
-  },
-  // design A: light-teal strip, "Order #28 · waiting  [Track]", two buttons under it
-  activeBox: {
-    marginHorizontal: 16,
-    marginTop: 4,
-    marginBottom: 8,
-    padding: 14,
-    borderRadius: 18,
-    backgroundColor: LIGHT_TEAL,
-    zIndex: 2,
-  },
-  activeTop: {
-    alignItems: "center",
-    gap: 10,
-  },
-  activeInfo: {
-    flex: 1,
-    minWidth: 0,
-  },
-  activeTitle: {
-    color: DARK,
-    fontSize: 15,
-    fontWeight: "900",
-  },
-  activeStatusRow: {
-    alignItems: "center",
-    gap: 4,
-    marginTop: 3,
-  },
-  activeStatus: {
-    color: TEAL,
-    fontSize: 12.5,
-    fontWeight: "700",
-  },
-  trackPill: {
-    backgroundColor: WHITE,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-  },
-  trackPillText: {
-    color: TEAL,
-    fontSize: 12.5,
-    fontWeight: "800",
-  },
-  activeActions: {
-    gap: 10,
-    marginTop: 12,
-  },
-  actionBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 11,
-    borderRadius: 14,
-  },
-  actionBtnLight: {
-    backgroundColor: WHITE,
-  },
-  actionBtnTeal: {
-    backgroundColor: TEAL,
-  },
-  actionBtnText: {
-    fontSize: 13.5,
-    fontWeight: "800",
   },
   editBannerCancel: {
     color: ORANGE,
@@ -708,8 +580,25 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
 
-  emptyIcon: {
-    fontSize: 38,
+  browseBtn: {
+    marginTop: 18,
+    alignItems: "center",
+    gap: 7,
+    backgroundColor: ORANGE,
+    borderRadius: 999,
+    paddingVertical: 12,
+    paddingHorizontal: 22,
+    shadowColor: ORANGE,
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 4,
+  },
+
+  browseBtnText: {
+    color: WHITE,
+    fontSize: 14.5,
+    fontWeight: "900",
   },
 
   emptyTitle: {
@@ -812,6 +701,49 @@ const styles = StyleSheet.create({
      STEPPER
   ====================================================== */
 
+  lineActions: {
+    gap: 8,
+  },
+
+  editBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: LIGHT_TEAL,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  // "Add more to your order" under the title
+  addMoreBtn: {
+    alignItems: "center",
+    gap: 10,
+    marginTop: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: "rgba(0,87,81,0.35)",
+    backgroundColor: LIGHT_TEAL,
+  },
+
+  addMoreIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: TEAL,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  addMoreText: {
+    flex: 1,
+    color: TEAL,
+    fontSize: 15,
+    fontWeight: "900",
+  },
+
   deleteBtn: {
     width: 34,
     height: 34,
@@ -821,7 +753,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-  // Soft grey pill: white minus (orange icon), teal plus (white icon)
+  // Soft grey pill: white minus (orange icon), orange plus (white icon)
   stepper: {
     flexDirection: "row",
     alignItems: "center",
@@ -848,7 +780,7 @@ const styles = StyleSheet.create({
   },
 
   plusBtn: {
-    backgroundColor: TEAL,
+    backgroundColor: ORANGE,
   },
 
   qty: {

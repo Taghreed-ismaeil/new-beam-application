@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import { router } from "expo-router";
 import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
-import MadeBy from "@/components/MadeBy";
 import { apiRequest } from "@/lib/api-client";
 import BackButton from "@/components/BackButton";
 import { useAppLang } from "@/lib/app-lang";
@@ -203,7 +202,6 @@ export default function NewReservationScreen() {
           )}
         </TouchableOpacity>
 
-        <MadeBy />
       </ScrollView>
     </View>
   );

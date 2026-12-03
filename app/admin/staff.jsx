@@ -82,7 +82,10 @@ export default function AdminStaff() {
       .catch(() => setLogins([]));
   }, []);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    const t = setTimeout(load);
+    return () => clearTimeout(t);
+  }, [load]);
 
   const failure = (e) => {
     const map = {

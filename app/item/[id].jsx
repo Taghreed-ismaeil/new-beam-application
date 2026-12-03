@@ -1,7 +1,6 @@
 import BackButton from "@/components/BackButton";
 import CartIcon from "@/components/CartIcon";
 import FoodPhotoHero from "@/components/FoodPhotoHero";
-import MadeBy from "@/components/MadeBy";
 import { OfferCountdownChip } from "@/components/OfferCountdown";
 import { useCart } from "@/context/CartContext";
 import {
@@ -17,8 +16,8 @@ import {
   categoryItems,
   getMenuSections,
 } from "@/lib/menu-sections";
-import { enterDown, enterUp } from "@/lib/motion";
-import { checkoutOfferFor, useOffers } from "@/lib/offers";
+import { enterDown, enterSoft, enterUp } from "@/lib/motion";
+import { checkoutOfferFor, offerEndsAt, useOffers } from "@/lib/offers";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -33,7 +32,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
+import Animated, { Easing, FadeInDown, Keyframe } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /* =========================================================
@@ -80,20 +79,26 @@ const asCartItem = (i) => ({
   imageUrl: i.imageUrl,
 });
 
-// "خبز، لحمة، جبنة" → ["خبز", "لحمة", "جبنة"] — one tag per ingredient
+// "خبز، لحمة، جبنة" / "خيار + خس + بصل" / "Cucumber, lettuce" → one tag per
+// ingredient. The Arabic menu lists ingredients with "+", the English one with commas.
 const splitIngredients = (text) =>
   (text ?? "")
-    .split(/[,،\n•]|\s[-–]\s/)
+    .split(/[,،\n•+]|\s[-–]\s/)
     .map((s) => s.trim())
     .filter(Boolean);
 
-// Each ingredient tag pops toward the viewer, overshoots, then settles —
-// one after another. (A 3D perspective version got stuck mid-air on web.)
-const popTag = (index) =>
-  ZoomIn.delay(120 + Math.min(index * 45, 360))
-    .springify()
-    .damping(9)
-    .stiffness(180);
+// Each ingredient tag settles in like it's being set down on the card: it
+// fades up from just below and a touch to the side, unhurried, one after
+// another in reading order. No zoom, no bounce.
+const settle = Easing.bezier(0.22, 1, 0.36, 1);
+const tagIn = (index) =>
+  new Keyframe({
+    0: { opacity: 0, transform: [{ translateY: 10 }, { translateX: -6 }] },
+    60: { opacity: 1, easing: settle },
+    100: { opacity: 1, transform: [{ translateY: 0 }, { translateX: 0 }], easing: settle },
+  })
+    .duration(720)
+    .delay(260 + Math.min(index * 90, 720));
 
 export default function ItemDetails() {
   const { id, fromCart } = useLocalSearchParams();
@@ -143,23 +148,24 @@ export default function ItemDetails() {
   // (burgers → the other burgers); an item alone in its sub-section falls back
   // to the rest of its whole category.
   const sameKind = useMemo(() => {
-    for (const c of menu ?? []) {
-      const lists = (getMenuSections(c) ?? [{ items: c.items ?? [] }]).map(
-        (s) => s.items,
-      );
-      const list = lists.find((l) =>
-        l.some((i) => String(i.id) === String(id)),
-      );
-      if (!list) continue;
-      const pool = list.length > 1 ? list : categoryItems(c);
-      return pool.filter((i) => String(i.id) !== String(id));
-    }
-    return [];
+    const isThis = (i) => String(i.id) === String(id);
+    const pool = (menu ?? [])
+      .map((c) => {
+        const lists = (getMenuSections(c) ?? [{ items: c.items ?? [] }]).map(
+          (s) => s.items,
+        );
+        const list = lists.find((l) => l.some(isThis));
+        if (!list) return null;
+        return list.length > 1 ? list : categoryItems(c);
+      })
+      .find(Boolean);
+    return (pool ?? []).filter((i) => !isThis(i));
   }, [menu, id]);
 
   // Every item page looks the same: teal on top (photo backdrop + the
-  // ingredients card), orange at the bottom (quantity + add to cart).
-  const buttonColor = ORANGE;
+  // ingredients card) and teal quantity + add to cart at the bottom; only the
+  // cart box next to them stays orange, like its bag icon.
+  const buttonColor = TEAL;
   const headerColor = SOFT_TEAL;
   const fade = FADE_TEAL;
 
@@ -259,12 +265,12 @@ export default function ItemDetails() {
         <View style={styles.sheet}>
           <View style={[styles.handle, { backgroundColor: headerColor }]} />
 
-          <Animated.View entering={enterUp(1)}>
+          <Animated.View entering={enterSoft(0)}>
             <Text style={styles.name}>{pick(item)}</Text>
           </Animated.View>
 
           {/* 3D teal card: one white-framed tag per ingredient, then the price */}
-          <Animated.View entering={enterUp(2)} style={styles.ingCard}>
+          <Animated.View entering={enterSoft(1)} style={styles.ingCard}>
             <View pointerEvents="none" style={styles.cardBubbleBig} />
             <View pointerEvents="none" style={styles.cardBubbleSmall} />
             {ingredients.length > 0 && (
@@ -273,7 +279,7 @@ export default function ItemDetails() {
                   {ingredients.map((ing, i) => (
                     <Animated.View
                       key={`${ing}-${i}`}
-                      entering={popTag(i)}
+                      entering={tagIn(i)}
                       style={styles.ingTag}
                     >
                       <Text style={styles.ingText}>{ing}</Text>
@@ -291,9 +297,7 @@ export default function ItemDetails() {
                 <Text style={styles.dealOld}>
                   {money(item.price)} {t("jd")}
                 </Text>
-                {!!deal.offer.expiresAt && (
-                  <OfferCountdownChip endsAt={deal.offer.expiresAt} light />
-                )}
+                <OfferCountdownChip endsAt={offerEndsAt(deal.offer)} light />
               </View>
             )}
           </Animated.View>
@@ -514,7 +518,6 @@ export default function ItemDetails() {
             </ScrollView>
           </Animated.View>
         )}
-        <MadeBy />
       </ScrollView>
 
       {/* ================= BOTTOM BAR ================= */}
@@ -588,13 +591,13 @@ export default function ItemDetails() {
           accessibilityLabel={t("cartTitle")}
           style={({ pressed }) => [
             styles.cartBox,
-            { borderColor: buttonColor },
+            { borderColor: ORANGE },
             pressed && styles.pressed,
           ]}
         >
           <CartIcon size={30} />
           {cartCount > 0 && (
-            <View style={[styles.cartBadge, { backgroundColor: buttonColor }]}>
+            <View style={[styles.cartBadge, { backgroundColor: ORANGE }]}>
               <Text style={styles.cartBadgeText}>
                 {cartCount > 99 ? "99+" : cartCount}
               </Text>

@@ -18,7 +18,6 @@ import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BackButton from "@/components/BackButton";
-import MadeBy from "@/components/MadeBy";
 import MyMediaPosts from "@/components/MyMediaPosts";
 import { useAppLang } from "@/lib/app-lang";
 import { AnimatedText, Text, TextInput } from "@/lib/arabic-font";
@@ -266,7 +265,6 @@ export default function SharePhoto() {
 
         {/* everything this customer shared — archive or delete from here */}
         <MyMediaPosts />
-        <MadeBy />
       </ScrollView>
     </KeyboardAvoidingView>
   );

@@ -31,6 +31,9 @@ export const env = {
     secretAccessKey: required('R2_SECRET_ACCESS_KEY'),
     bucket: required('R2_BUCKET'),
     publicUrl: required('R2_PUBLIC_URL'),
+    // Optional: any S3-compatible store (e.g. self-hosted Garage) instead of Cloudflare R2.
+    endpoint: process.env.R2_ENDPOINT || '',
+    region: process.env.R2_REGION || 'auto',
   },
   // TESTING ONLY: lets any logged-in user scan any loyalty QR without a real purchase behind it,
   // so you don't need a fresh counter-sale every time you test with a new phone number. Turn this

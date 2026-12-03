@@ -1,8 +1,10 @@
 import { apiRequestCached } from "@/lib/api-client";
+import { useAppLang } from "@/lib/app-lang";
+import { Text } from "@/lib/arabic-font";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Animated,
   Easing,
@@ -29,9 +31,6 @@ export function getFooterFadeHeight(width) {
   return Math.max(80, Math.min(width * 0.24, 110));
 }
 
-import { useAppLang } from "@/lib/app-lang";
-import { Text } from "@/lib/arabic-font";
-
 // Beam's Instagram — used until a link is saved in the restaurant settings (socialLinks.instagram).
 const INSTAGRAM_URL = "https://www.instagram.com/";
 
@@ -43,6 +42,16 @@ const MAPS_URL =
 const open = (url) => Linking.openURL(url).catch(() => {});
 
 const LOGO = require("@/assets/img/remove_beam_logoo.jpg");
+
+function BeemLogo({ width, gap }) {
+  return (
+    <Image
+      source={LOGO}
+      contentFit="contain"
+      style={[styles.logoImage, { width, marginRight: gap }]}
+    />
+  );
+}
 
 export default function Footer({ refreshKey = 0 }) {
   const [restaurant, setRestaurant] = useState(null);
@@ -60,7 +69,7 @@ export default function Footer({ refreshKey = 0 }) {
   // BEEM MARQUEE
   // =====================================================
 
-  const translateX = useRef(new Animated.Value(0)).current;
+  const translateX = useState(() => new Animated.Value(0))[0];
 
   const logoWidth = Math.min(width * 0.65, 280);
 
@@ -106,22 +115,6 @@ export default function Footer({ refreshKey = 0 }) {
     );
   }, [refreshKey]);
 
-  const BeemLogo = () => {
-    return (
-      <Image
-        source={LOGO}
-        contentFit="contain"
-        style={[
-          styles.logoImage,
-          {
-            width: logoWidth,
-            marginRight: logoGap,
-          },
-        ]}
-      />
-    );
-  };
-
   return (
     <View style={styles.footerWrapper}>
       <LinearGradient
@@ -153,22 +146,22 @@ export default function Footer({ refreshKey = 0 }) {
             ]}
           >
             {/* مجموعة أولى */}
-            <BeemLogo />
-            <BeemLogo />
-            <BeemLogo />
-            <BeemLogo />
+            <BeemLogo width={logoWidth} gap={logoGap} />
+            <BeemLogo width={logoWidth} gap={logoGap} />
+            <BeemLogo width={logoWidth} gap={logoGap} />
+            <BeemLogo width={logoWidth} gap={logoGap} />
 
             {/* مجموعة ثانية */}
-            <BeemLogo />
-            <BeemLogo />
-            <BeemLogo />
-            <BeemLogo />
+            <BeemLogo width={logoWidth} gap={logoGap} />
+            <BeemLogo width={logoWidth} gap={logoGap} />
+            <BeemLogo width={logoWidth} gap={logoGap} />
+            <BeemLogo width={logoWidth} gap={logoGap} />
 
             {/* مجموعة ثالثة */}
-            <BeemLogo />
-            <BeemLogo />
-            <BeemLogo />
-            <BeemLogo />
+            <BeemLogo width={logoWidth} gap={logoGap} />
+            <BeemLogo width={logoWidth} gap={logoGap} />
+            <BeemLogo width={logoWidth} gap={logoGap} />
+            <BeemLogo width={logoWidth} gap={logoGap} />
           </Animated.View>
         </View>
 
@@ -231,10 +224,12 @@ export default function Footer({ refreshKey = 0 }) {
             INSTAGRAM
         ===================================================== */}
 
+        {/* hidden until a real Instagram link is saved in the restaurant settings */}
+        {!!restaurant?.socialLinks?.instagram && (
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={() =>
-            open(restaurant?.socialLinks?.instagram || INSTAGRAM_URL)
+            open(restaurant.socialLinks.instagram)
           }
           style={[styles.social, dir.row]}
         >
@@ -251,27 +246,7 @@ export default function Footer({ refreshKey = 0 }) {
             {t("footerInstagram")}
           </Text>
         </TouchableOpacity>
-
-        {/* =====================================================
-            DIVIDER
-        ===================================================== */}
-
-        <View style={styles.divider} />
-
-        {/* =====================================================
-            CREATED
-        ===================================================== */}
-
-        <Text
-          style={[
-            styles.created,
-            {
-              fontSize: textSize * 0.9,
-            },
-          ]}
-        >
-          {t("footerCreated")}
-        </Text>
+        )}
       </View>
     </View>
   );
@@ -406,27 +381,5 @@ const styles = StyleSheet.create({
     gap: 2,
 
     marginBottom: 18,
-  },
-
-  // =====================================================
-  // DIVIDER
-  // =====================================================
-
-  divider: {
-    width: "80%",
-
-    height: 1,
-
-    backgroundColor: "rgba(255,255,255,0.3)",
-
-    marginBottom: 8,
-  },
-
-  // =====================================================
-  // CREATED
-  // =====================================================
-
-  created: {
-    color: "rgba(255,255,255,0.7)",
   },
 });

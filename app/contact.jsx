@@ -14,7 +14,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import Animated from "react-native-reanimated";
 
 import BackButton from "@/components/BackButton";
-import MadeBy from "@/components/MadeBy";
 import { apiRequestCached } from "@/lib/api-client";
 import { useAppLang } from "@/lib/app-lang";
 import { Text } from "@/lib/arabic-font";
@@ -35,7 +34,7 @@ const BOTTOM_NAV_SPACE = 110;
 
 export default function ContactScreen() {
   const { width } = useWindowDimensions();
-  const { t, dir } = useAppLang();
+  const { t, dir, lang } = useAppLang();
 
   const [restaurant, setRestaurant] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -54,8 +53,19 @@ export default function ContactScreen() {
   }, []);
 
   const phone = restaurant?.phone ?? "+962 7X XXX XXXX";
-  const address = restaurant?.address ?? t("contactAddressDefault");
-  const email = restaurant?.email;
+  const address =
+    (lang === "ar" ? restaurant?.address : restaurant?.addressEn || restaurant?.address) ??
+    t("contactAddressDefault");
+  const email = restaurant?.email || "info@beam-shawerma.com";
+  const website = "beam-shawerma.com";
+
+  // Social buttons only show once the restaurant saves a real link for them
+  // (restaurant settings → socialLinks); the whole section hides when there are none.
+  const social = restaurant?.socialLinks || {};
+  const hasSocial = !!(social.facebook || social.instagram || social.tiktok);
+
+  const handleEmail = () => Linking.openURL(`mailto:${email}`).catch(() => {});
+  const handleWebsite = () => Linking.openURL(`https://${website}`).catch(() => {});
 
   const handlePhone = async () => {
     if (!phone) return;
@@ -69,16 +79,6 @@ export default function ContactScreen() {
     }
   };
 
-  const handleEmail = async () => {
-    if (!email) return;
-
-    try {
-      await Linking.openURL(`mailto:${email}`);
-    } catch (error) {
-      console.log("Could not open email:", error);
-    }
-  };
-
   const handleLocation = async () => {
     try {
       await Linking.openURL(RESTAURANT_MAPS_URL);
@@ -89,7 +89,7 @@ export default function ContactScreen() {
 
   const openInstagram = async () => {
     try {
-      await Linking.openURL("https://instagram.com/");
+      await Linking.openURL(social.instagram);
     } catch (error) {
       console.log("Could not open Instagram:", error);
     }
@@ -97,7 +97,7 @@ export default function ContactScreen() {
 
   const openFacebook = async () => {
     try {
-      await Linking.openURL("https://facebook.com/");
+      await Linking.openURL(social.facebook);
     } catch (error) {
       console.log("Could not open Facebook:", error);
     }
@@ -105,7 +105,7 @@ export default function ContactScreen() {
 
   const openTikTok = async () => {
     try {
-      await Linking.openURL("https://tiktok.com/");
+      await Linking.openURL(social.tiktok);
     } catch (error) {
       console.log("Could not open TikTok:", error);
     }
@@ -308,6 +308,78 @@ export default function ContactScreen() {
               <Ionicons name="arrow-forward" size={17} color={LIGHT_TEAL} />
             </View>
           </Pressable>
+
+          {/* EMAIL */}
+
+          <Pressable
+            onPress={handleEmail}
+            style={({ pressed }) => [
+              styles.contactRow,
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={[styles.iconBox, styles.orangeSoft]}>
+              <Ionicons name="mail-outline" size={21} color={LIGHT_ORANGE} />
+            </View>
+
+            <View style={styles.info}>
+              <Text style={[styles.label, dir.noSpacing]}>
+                {t("contactEmail")}
+              </Text>
+
+              <Text
+                style={[
+                  styles.value,
+                  {
+                    fontSize: isSmall ? 14 : 15,
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {email}
+              </Text>
+            </View>
+
+            <View style={[styles.arrow, styles.orangeSoft]}>
+              <Ionicons name="arrow-forward" size={17} color={LIGHT_ORANGE} />
+            </View>
+          </Pressable>
+
+          {/* WEBSITE */}
+
+          <Pressable
+            onPress={handleWebsite}
+            style={({ pressed }) => [
+              styles.contactRow,
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={[styles.iconBox, styles.tealSoft]}>
+              <Ionicons name="globe-outline" size={21} color={LIGHT_TEAL} />
+            </View>
+
+            <View style={styles.info}>
+              <Text style={[styles.label, dir.noSpacing]}>
+                {t("contactWebsite")}
+              </Text>
+
+              <Text
+                style={[
+                  styles.value,
+                  {
+                    fontSize: isSmall ? 14 : 15,
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {website}
+              </Text>
+            </View>
+
+            <View style={[styles.arrow, styles.tealSoft]}>
+              <Ionicons name="arrow-forward" size={17} color={LIGHT_TEAL} />
+            </View>
+          </Pressable>
         </Animated.View>
 
         {/* ================================================= */}
@@ -365,6 +437,7 @@ export default function ContactScreen() {
         {/*                       SOCIAL                      */}
         {/* ================================================= */}
 
+        {hasSocial && (
         <Animated.View entering={enterUp(3)} style={styles.socialSection}>
           <Text style={[styles.socialEyebrow, dir.noSpacing]}>
             {t("contactFollow")}
@@ -375,6 +448,7 @@ export default function ContactScreen() {
           <Text style={styles.socialSubtitle}>{t("contactSocialSub")}</Text>
 
           <View style={styles.socialRow}>
+            {!!social.facebook && (
             <Pressable
               onPress={openFacebook}
               style={({ pressed }) => [
@@ -384,7 +458,9 @@ export default function ContactScreen() {
             >
               <Ionicons name="logo-facebook" size={23} color={TEAL} />
             </Pressable>
+            )}
 
+            {!!social.instagram && (
             <Pressable
               onPress={openInstagram}
               style={({ pressed }) => [
@@ -394,7 +470,9 @@ export default function ContactScreen() {
             >
               <Ionicons name="logo-instagram" size={23} color={ORANGE} />
             </Pressable>
+            )}
 
+            {!!social.tiktok && (
             <Pressable
               onPress={openTikTok}
               style={({ pressed }) => [
@@ -404,8 +482,10 @@ export default function ContactScreen() {
             >
               <Ionicons name="logo-tiktok" size={23} color={TEAL} />
             </Pressable>
+            )}
           </View>
         </Animated.View>
+        )}
 
         {/* ================================================= */}
         {/*                      BOTTOM                       */}
@@ -416,7 +496,6 @@ export default function ContactScreen() {
             <ActivityIndicator size="small" color={ORANGE} />
           </View>
         )}
-        <MadeBy />
       </ScrollView>
     </View>
   );

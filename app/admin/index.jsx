@@ -101,13 +101,16 @@ export default function AdminHome() {
   }, [loadSummary, loadOpenOrders]);
 
   useEffect(() => {
-    setSeries(null);
-    loadForRange(range);
+    const t = setTimeout(() => {
+      setSeries(null);
+      loadForRange(range);
+    });
+    return () => clearTimeout(t);
   }, [range, loadForRange]);
 
   // Debounced, because a dinner rush fires these faster than the numbers are worth redrawing.
   const timer = useRef(null);
-  const live = useLiveUpdates({
+  useLiveUpdates({
     "order:new": () => {
       setNewOrders((n) => n + 1);
       if (timer.current) clearTimeout(timer.current);
@@ -183,12 +186,6 @@ export default function AdminHome() {
             <View style={[styles.bandTop, dir.row]}>
               {!wide && <Image source={BEAM_LOGO} style={styles.logo} resizeMode="contain" />}
               <View style={{ flex: 1 }} />
-              {seesDashboard && (
-                <View style={[styles.liveChip, dir.row]}>
-                  <View style={[styles.liveDot, live !== "live" && styles.liveDotOff]} />
-                  <Text style={styles.liveText}>{t(live === "live" ? "liveOn" : "liveOff")}</Text>
-                </View>
-              )}
             </View>
 
             <Text style={[styles.greeting, dir.text]}>
@@ -491,17 +488,6 @@ const styles = StyleSheet.create({
   },
   roleText: { color: C.white, fontSize: fs(14), fontWeight: "700" },
 
-  liveChip: {
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    height: 30,
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.12)",
-  },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#7FE0C8" },
-  liveDotOff: { backgroundColor: "rgba(255,255,255,0.45)" },
-  liveText: { color: C.white, fontSize: fs(14.5), fontWeight: "700" },
 
   todayPanel: {
     marginTop: 18,

@@ -48,7 +48,10 @@ async function enrollLoyalty(
   const qrToken = existing.qrToken ?? makeToken('MENU');
   if (!existing.qrToken) await generateQrImage(qrToken);
 
-  const images = await generateLoyaltyImages(itemId, layers, { sourcePath, name });
+  const images = await generateLoyaltyImages(itemId, layers, {
+    sourceBuffer: sourcePath ? await fs.promises.readFile(sourcePath) : null,
+    name,
+  });
   await prisma.menuItem.update({
     where: { id: itemId },
     data: {
@@ -74,7 +77,10 @@ async function enrollGroupLoyalty(
   rewardValue: string,
   groupToken: string,
 ): Promise<string> {
-  const images = await generateLoyaltyImages(itemId, layers, { sourcePath, name });
+  const images = await generateLoyaltyImages(itemId, layers, {
+    sourceBuffer: sourcePath ? await fs.promises.readFile(sourcePath) : null,
+    name,
+  });
   await prisma.menuItem.update({
     where: { id: itemId },
     data: {

@@ -2,11 +2,11 @@ import { Router } from 'express';
 
 // ---------- "Edit your order" link from the WhatsApp receipt ----------
 // WhatsApp only makes https links tappable, so the receipt's button points here;
-// this tiny page hands over to the app (beemres://cart?editOrder=<id>), which
+// this tiny page hands over to the app (beamshawerma://cart?editOrder=<id>), which
 // opens the cart loaded with that order. If the app isn't installed the page
 // stays up with store buttons (APP_STORE_URL / PLAY_STORE_URL, when set).
 
-const APP_SCHEME = process.env.APP_SCHEME ?? 'beemres';
+const APP_SCHEME = process.env.APP_SCHEME ?? 'beamshawerma';
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export const orderLinkRouter = Router();

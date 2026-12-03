@@ -1,4 +1,3 @@
-import MadeBy from "@/components/MadeBy";
 import BackButton from "@/components/BackButton";
 import GiftsBackdrop from "@/components/GiftsBackdrop";
 import { apiRequestCached } from "@/lib/api-client";
@@ -204,7 +203,6 @@ export default function LoyaltyVouchersScreen() {
             )}
           </>
         )}
-        <MadeBy />
       </ScrollView>
 
       {/* =====================================================

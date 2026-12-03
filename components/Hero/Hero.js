@@ -10,7 +10,8 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useAppLang } from "@/lib/app-lang";
 import { Text } from "@/lib/arabic-font";
 
-const heroVideo = require("../../assets/video/hero-video.mp4");
+// Home video (the About page keeps hero-video.mp4). Plays silently.
+const heroVideo = require("../../assets/video/home-video.mp4");
 
 // Real PNG (the old "remove_beam_logoo.jpg" was a PNG with a .jpg name).
 const LOGO = require("../../assets/img/remove_beam_logoo.jpg");

@@ -1,20 +1,22 @@
-import {
-  OfferCountdownChip,
-  TimedOfferBanner,
-} from "@/components/OfferCountdown";
-import {
-  apiRequestCached,
-  imageUrl,
-  isUsableImagePath,
-} from "@/lib/api-client";
+import { OfferCountdownChip } from "@/components/OfferCountdown";
+import { apiRequestCached } from "@/lib/api-client";
 import { useAppLang } from "@/lib/app-lang";
+import { itemPhoto } from "@/lib/category-images";
 import { RNAnimatedText, Text } from "@/lib/arabic-font";
 import { allMenuItems } from "@/lib/menu-sections";
-import { discountedPrice, refreshOffers, useOffers } from "@/lib/offers";
+import {
+  discountedPrice,
+  itemsOnOffer,
+  offerEndsAt,
+  offerTitle,
+  spreadByCategory,
+  refreshOffers,
+  useOffers,
+} from "@/lib/offers";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Dimensions,
@@ -36,6 +38,11 @@ const CIRCLE_SIZE = 96;
 
 const OFFERS_POLL_MS = 15000;
 
+// most circles the ring holds before they start covering each other. With more
+// items than that, the circles take turns: each one swaps to the next item while
+// it's round the back of the ring, so every item comes to the front in turn.
+const RING_SLOTS = 12;
+
 const RADIUS_X = Math.min(Dimensions.get("window").width, 480) * 0.4;
 
 /* =====================================================
@@ -44,6 +51,40 @@ const RADIUS_X = Math.min(Dimensions.get("window").width, 480) * 0.4;
 
 const AUTO_SPIN_SPEED = 0.225;
 const DRAG_SENSITIVITY = 90;
+
+// Drag-to-spin for the food ring. Lives outside the component so the React
+// Compiler can see the refs are only read/written inside gesture callbacks.
+function createRingResponder(refs, rotation) {
+  const { rotationRef, velocityRef, draggingRef, dragStartRotation } = refs;
+  return PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+
+    onMoveShouldSetPanResponder: (_, gesture) =>
+      Math.abs(gesture.dx) > Math.abs(gesture.dy) && Math.abs(gesture.dx) > 6,
+
+    onPanResponderGrant: () => {
+      draggingRef.current = true;
+      velocityRef.current = 0;
+      dragStartRotation.current = rotationRef.current;
+    },
+
+    onPanResponderMove: (_, gesture) => {
+      rotationRef.current = dragStartRotation.current - gesture.dx / DRAG_SENSITIVITY;
+      rotation.set(rotationRef.current);
+    },
+
+    onPanResponderRelease: (_, gesture) => {
+      draggingRef.current = false;
+      velocityRef.current = -(gesture.vx * 1000) / DRAG_SENSITIVITY / 60;
+    },
+
+    onPanResponderTerminate: () => {
+      draggingRef.current = false;
+      velocityRef.current = 0;
+    },
+  });
+}
+
 const MOMENTUM_DECAY = 0.94;
 
 const GRADIENT_COLORS = ["#00827A", "#0A8A82", "#1E968E", "#35A29B"];
@@ -54,8 +95,7 @@ const GRADIENT_LOCATIONS = [0, 0.35, 0.7, 1];
 ===================================================== */
 
 export default function Menu({ refreshKey = 0 }) {
-  const { t, pick, dir } = useAppLang();
-  const [deals, setDeals] = useState([]);
+  const { t, pick, dir, lang } = useAppLang();
   // The ring turns on the animation thread: the per-frame angle lives in a shared
   // value, and React only re-renders when a different item reaches the front.
   // (Setting React state every frame re-rendered all of Home 60 times a second,
@@ -88,6 +128,8 @@ export default function Menu({ refreshKey = 0 }) {
   // covers gets a slot, newest offer first. With no live offers it falls back
   // to the loyalty items so the section is never empty.
   const [menuItems, setMenuItems] = useState(null);
+  // top-level categories by id — items without a photo of their own show their category's
+  const [categoriesById, setCategoriesById] = useState(() => new Map());
   // shared live offers (lib/offers) — a timed offer's countdown starts the first
   // time they are read for this customer, i.e. when they open the app
   const offers = useOffers();
@@ -96,6 +138,7 @@ export default function Menu({ refreshKey = 0 }) {
   useEffect(() => {
     apiRequestCached("/api/menu", (data) => {
       setMenuItems(allMenuItems(data.categories));
+      setCategoriesById(new Map((data.categories ?? []).map((c) => [c.id, c])));
     });
   }, [refreshKey]);
 
@@ -108,30 +151,19 @@ export default function Menu({ refreshKey = 0 }) {
       refresh();
       const timer = setInterval(refresh, OFFERS_POLL_MS);
       return () => clearInterval(timer);
+      // refreshKey isn't read here on purpose: bumping it (pull-to-refresh) restarts the poll
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [refreshKey]),
   );
 
-  useEffect(() => {
-    if (!menuItems) return;
-    const byId = new Map(menuItems.map((item) => [item.id, item]));
-    const seen = new Set();
-    const fromOffers = [];
-    // timed offers first (soonest to end first), then the newest normal offers
-    const ordered = [...offers].sort(
-      (a, b) =>
-        Number(!!b.expiresAt) - Number(!!a.expiresAt) ||
-        (a.expiresAt && b.expiresAt
-          ? new Date(a.expiresAt) - new Date(b.expiresAt)
-          : b.id - a.id),
-    );
-    for (const offer of ordered) {
-      for (const id of offer.menuItemIds ?? []) {
-        const item = byId.get(id);
-        if (!item || seen.has(id) || item.isAvailable === false) continue;
-        seen.add(id);
-        fromOffers.push({ ...item, offer });
-      }
-    }
+  const deals = useMemo(() => {
+    if (!menuItems) return [];
+    // the Offers page's items, taking turns between categories, so every category the admin picked gets a circle
+    const live = itemsOnOffer(offers, menuItems);
+    const fromOffers = spreadByCategory(live, live.length).map(({ item, offer }) => ({
+      ...item,
+      offer,
+    }));
     // No live offers → loyalty items → otherwise a spread of the menu (one per
     // section, photos first) so the ring is never empty.
     const loyalty = menuItems.filter((item) => item.hasLoyalty);
@@ -144,14 +176,13 @@ export default function Menu({ refreshKey = 0 }) {
         sectionSeen.add(key);
         return true;
       });
-    setDeals(
-      fromOffers.length
-        ? fromOffers.slice(0, 10)
-        : (loyalty.length ? loyalty : spread).slice(0, 8),
-    );
+    return fromOffers.length
+      ? fromOffers
+      : (loyalty.length ? loyalty : spread).slice(0, 8);
   }, [menuItems, offers]);
 
-  const n = deals.length || 1;
+  // circles on the ring (at most RING_SLOTS) and the items they cycle through
+  const n = Math.min(deals.length, RING_SLOTS) || 1;
 
   /* =====================================================
      FOOD AUTO ROTATION
@@ -204,41 +235,15 @@ export default function Menu({ refreshKey = 0 }) {
      FOOD DRAG
   ====================================================== */
 
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => false,
-
-      onMoveShouldSetPanResponder: (_, gesture) =>
-        Math.abs(gesture.dx) > Math.abs(gesture.dy) && Math.abs(gesture.dx) > 6,
-
-      onPanResponderGrant: () => {
-        draggingRef.current = true;
-
-        velocityRef.current = 0;
-
-        dragStartRotation.current = rotationRef.current;
-      },
-
-      onPanResponderMove: (_, gesture) => {
-        rotationRef.current =
-          dragStartRotation.current - gesture.dx / DRAG_SENSITIVITY;
-
-        rotation.set(rotationRef.current);
-      },
-
-      onPanResponderRelease: (_, gesture) => {
-        draggingRef.current = false;
-
-        velocityRef.current = -(gesture.vx * 1000) / DRAG_SENSITIVITY / 60;
-      },
-
-      onPanResponderTerminate: () => {
-        draggingRef.current = false;
-
-        velocityRef.current = 0;
-      },
-    }),
-  ).current;
+  // Built once. The refs are only read/written inside the gesture callbacks, never
+  // during render; the compiler can't see into PanResponder.create, hence the disable.
+  // eslint-disable-next-line react-hooks/refs
+  const [panResponder] = useState(() =>
+    createRingResponder(
+      { rotationRef, velocityRef, draggingRef, dragStartRotation },
+      rotation,
+    ),
+  );
 
   /* =====================================================
      ACTIVE FOOD
@@ -246,14 +251,24 @@ export default function Menu({ refreshKey = 0 }) {
 
   // round, not trunc: an item sits dead-center when rotation equals its index,
   // so trunc picked the circle half a step to the left of center.
-  const frontIndex = deals.length ? ((frontStep % n) + n) % n : 0;
-  const activeItem = deals[frontIndex];
+  const mod = (a, b) => ((a % b) + b) % b;
+  const frontIndex = deals.length ? mod(frontStep, n) : 0;
+  const activeItem = deals.length ? deals[mod(frontStep, deals.length)] : undefined;
+
+  // Which item each circle shows: circle s stands for the ring step nearest the
+  // front that lands on it, and that step picks the item — so a circle only
+  // changes item while it's at the back, half a turn from the front.
+  const half = Math.floor(n / 2);
+  const slots = Array.from({ length: deals.length ? n : 0 }, (_, s) => {
+    const step = frontStep + (mod(s - frontStep + half, n) - half);
+    return deals[mod(step, deals.length)];
+  });
 
   /* =====================================================
      DEAL BOX — crossfades to whichever item is centered
   ====================================================== */
 
-  const dealOpacity = useRef(new Animated.Value(1)).current;
+  const dealOpacity = useState(() => new Animated.Value(1))[0];
   const lastShownId = useRef(null);
 
   useEffect(() => {
@@ -266,6 +281,8 @@ export default function Menu({ refreshKey = 0 }) {
       duration: 220,
       useNativeDriver: true,
     }).start();
+    // only re-run when the centered item actually changes, not on every new object
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeItem?.id]);
 
   /* =====================================================
@@ -273,7 +290,7 @@ export default function Menu({ refreshKey = 0 }) {
   ====================================================== */
 
   function goToActive() {
-    const target = deals[frontIndex] ?? deals[0];
+    const target = activeItem ?? deals[0];
 
     if (target) {
       router.push(`/menu-food/${target.categoryId}`);
@@ -283,13 +300,6 @@ export default function Menu({ refreshKey = 0 }) {
   /* =====================================================
      RENDER
   ====================================================== */
-
-  // Offers that are this customer's for a limited time get a big countdown card.
-  const byId = new Map((menuItems ?? []).map((item) => [item.id, item]));
-  const timedOffers = offers
-    .filter((o) => o.expiresAt)
-    .sort((a, b) => new Date(a.expiresAt) - new Date(b.expiresAt))
-    .slice(0, 2);
 
   const activePrice = Number(activeItem?.price ?? 0);
   const activeOfferPrice = activeItem?.offer?.appliesAtCheckout
@@ -310,36 +320,16 @@ export default function Menu({ refreshKey = 0 }) {
       {/* SEE TODAY'S BEST DEAL lives in the Hero now (bottom of the video),
           so it's never hidden behind the video on iOS. */}
 
-      {timedOffers.map((offer) => {
-        const firstItem = (offer.menuItemIds ?? [])
-          .map((id) => byId.get(id))
-          .find(Boolean);
-        return (
-          <TimedOfferBanner
-            key={offer.id}
-            offer={offer}
-            itemName={firstItem ? pick(firstItem) : null}
-            onPress={() =>
-              firstItem
-                ? router.push({
-                    pathname: "/item/[id]",
-                    params: { id: String(firstItem.id) },
-                  })
-                : router.push("/menu")
-            }
-          />
-        );
-      })}
-
       {/* =================================================
           FOOD CAROUSEL
       ================================================= */}
 
       <View style={styles.ring} {...panResponder.panHandlers}>
-        {deals.map((item, index) => (
+        {slots.map((item, index) => (
           <RingItem
-            key={item.id}
+            key={index}
             item={item}
+            photo={itemPhoto(item, categoriesById.get(item.categoryId), FALLBACK_IMAGE)}
             index={index}
             n={n}
             rotation={rotation}
@@ -367,11 +357,9 @@ export default function Menu({ refreshKey = 0 }) {
                       : `-${Number(activeItem.offer.discountValue).toFixed(2)} ${t("jd")}`}
                   </Text>
                   <Text style={[styles.offerTitle, dir.text]} numberOfLines={1}>
-                    {activeItem.offer.title}
+                    {offerTitle(activeItem.offer, lang)}
                   </Text>
-                  {!!activeItem.offer.expiresAt && (
-                    <OfferCountdownChip endsAt={activeItem.offer.expiresAt} />
-                  )}
+                  <OfferCountdownChip endsAt={offerEndsAt(activeItem.offer)} />
                 </View>
               ) : activeItem.rewardValue ? (
                 <Text style={[styles.dealReward, dir.text]} numberOfLines={1}>
@@ -405,6 +393,7 @@ export default function Menu({ refreshKey = 0 }) {
 // its position on the ring is computed on the animation thread.
 const RingItem = memo(function RingItem({
   item,
+  photo,
   index,
   n,
   rotation,
@@ -429,13 +418,7 @@ const RingItem = memo(function RingItem({
     <Reanimated.View style={[styles.slot, slotStyle]} pointerEvents="none">
       <View style={[styles.card, isActive && styles.cardActive]}>
         <Image
-          source={
-            isUsableImagePath(item.imageUrl)
-              ? {
-                  uri: imageUrl(item.imageUrl),
-                }
-              : FALLBACK_IMAGE
-          }
+          source={photo}
           cachePolicy="memory-disk"
           transition={120}
           style={styles.image}

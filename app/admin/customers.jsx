@@ -113,7 +113,8 @@ export default function AdminCustomers() {
   );
 
   useEffect(() => {
-    load(1);
+    const t = setTimeout(() => load(1));
+    return () => clearTimeout(t);
   }, [load]);
 
   function patchCustomerInList(id, patch) {

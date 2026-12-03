@@ -4,7 +4,7 @@ import { AppState, Platform } from "react-native";
 // Both web and native talk to the deployed backend so testing doesn't depend on a local
 // server or being on the same Wi-Fi network as the dev machine.
 // EXPO_PUBLIC_API_BASE (e.g. in a gitignored .env.local) points a dev build at a local backend.
-export const API_BASE = process.env.EXPO_PUBLIC_API_BASE || "https://model-restaurant-app.onrender.com";
+export const API_BASE = process.env.EXPO_PUBLIC_API_BASE || "https://api.beam-shawerma.com";
 // Free-tier Render sleeps after 15min idle — first request after that can take 30-50s to wake up.
 // keepServerAwake() below pings it from app launch so customers rarely hit that wait.
 
@@ -39,9 +39,9 @@ export function keepServerAwake(): () => void {
   };
 }
 
-// Images (menu photos, QR codes, loyalty reveal images) live on Cloudflare R2, not on the API server.
-// A local backend (R2_ACCOUNT_ID=local) serves images itself and forwards the rest to R2.
-const R2_PUBLIC_URL = process.env.EXPO_PUBLIC_IMAGE_BASE || "https://pub-513378f884254cda99fd7ba503339c18.r2.dev";
+// Images (menu photos, QR codes, loyalty reveal images) are served by the API host itself:
+// nginx on the server forwards /images, /uploads, /qrcodes and /menu-cards to the file-storage VM.
+const R2_PUBLIC_URL = process.env.EXPO_PUBLIC_IMAGE_BASE || "https://api.beam-shawerma.com";
 
 // Kept separate (rather than one shared token) because a device can have both
 // a customer session (AuthContext) and a staff session (StaffContext) active

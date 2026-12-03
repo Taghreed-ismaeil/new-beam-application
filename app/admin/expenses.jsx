@@ -87,7 +87,10 @@ function ExpensesTab() {
       });
   }, [category]);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    const t = setTimeout(load);
+    return () => clearTimeout(t);
+  }, [load]);
 
   const patch = (p) => setEditing((e) => (e ? { ...e, ...p } : e));
 
@@ -318,7 +321,10 @@ function ReportTab() {
       .catch(setError);
   }, [bounds]);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    const t = setTimeout(load);
+    return () => clearTimeout(t);
+  }, [load]);
 
   async function exportCsv() {
     setExporting(true);

@@ -278,7 +278,7 @@ function useSpinSound() {
 
 export default function WheelScreen() {
   const { t, isRTL } = useAppLang();
-  const spinValue = useRef(new Animated.Value(0)).current;
+  const spinValue = useState(() => new Animated.Value(0))[0];
   const spinSound = useSpinSound();
   const [spinning, setSpinning] = useState(false);
   // Where the wheel came to rest (0–360°). Labels are oriented from this so
@@ -579,12 +579,12 @@ export default function WheelScreen() {
 
 function WheelResult({ segment, code, onClose, onDone }) {
   const { t, isRTL } = useAppLang();
-  const scale = useRef(new Animated.Value(0.6)).current;
-  const opacity = useRef(new Animated.Value(0)).current;
-  const glow = useRef(new Animated.Value(0)).current;
+  const scale = useState(() => new Animated.Value(0.6))[0];
+  const opacity = useState(() => new Animated.Value(0))[0];
+  const glow = useState(() => new Animated.Value(0))[0];
   const isGrand = segment.key === "grand";
 
-  const confetti = useMemo(() => {
+  const confetti = useState(() => {
     if (!segment.prize) return [];
     const count = isGrand ? 40 : 18;
     const colors = isGrand
@@ -596,7 +596,7 @@ function WheelResult({ segment, code, onClose, onDone }) {
       delay: Math.random() * 450,
       startX: Math.random() * SCREEN_W,
     }));
-  }, [segment.key]);
+  })[0];
 
   useEffect(() => {
     Animated.parallel([
@@ -717,14 +717,11 @@ function WheelResult({ segment, code, onClose, onDone }) {
 }
 
 function ConfettiBit({ color, delay, startX }) {
-  const fall = useRef(new Animated.Value(0)).current;
-  const fallDistance = useMemo(
-    () => Dimensions.get("window").height * 0.6 + Math.random() * 120,
-    [],
-  );
-  const drift = useMemo(() => (Math.random() - 0.5) * 150, []);
-  const duration = useMemo(() => 1600 + Math.random() * 1000, []);
-  const spinDeg = useMemo(() => Math.round((Math.random() - 0.5) * 900), []);
+  const fall = useState(() => new Animated.Value(0))[0];
+  const fallDistance = useState(() => Dimensions.get("window").height * 0.6 + Math.random() * 120)[0];
+  const drift = useState(() => (Math.random() - 0.5) * 150)[0];
+  const duration = useState(() => 1600 + Math.random() * 1000)[0];
+  const spinDeg = useState(() => Math.round((Math.random() - 0.5) * 900))[0];
 
   useEffect(() => {
     Animated.sequence([

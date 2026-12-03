@@ -16,6 +16,7 @@ import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 
+import ActiveOrderPill from "@/components/ActiveOrderPill";
 import BottomTabBar from "@/components/BottomTabBar/BottomTabBar";
 import IntroVideo from "@/components/IntroVideo";
 import LangToggle from "@/components/LangToggle";
@@ -58,6 +59,8 @@ function AuthGate({ children }: { children: React.ReactNode }) {
       if (returnTo === "back" && router.canGoBack()) router.back();
       else router.replace("/(tabs)");
     }
+    // router is stable and returnTo only matters at the moment the login screen shows
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, loading, segments]);
 
   // Warm the Gifts page (progress, vouchers, tile images) as soon as we know who is signed in.
@@ -101,6 +104,8 @@ export default function RootLayout() {
                       <Stack.Screen name="(tabs)" />
                       <Stack.Screen name="admin" />
                     </Stack>
+                    {/* an unfinished order's status, just above the tab bar */}
+                    <ActiveOrderPill />
                     <BottomTabBar />
                     {/* language switch in the top corner of every screen */}
                     <LangToggle />

@@ -1,4 +1,3 @@
-import MadeBy from "@/components/MadeBy";
 import GiftsBackdrop from "@/components/GiftsBackdrop";
 import SpecialPrizeCard from "@/components/SpecialPrizeCard";
 import TileImage from "@/components/TileImage";
@@ -23,9 +22,7 @@ const ORANGE = "#FC4A14";
 const TEAL = "#005751";
 const LIGHT_ORANGE = "#FFF0EA";
 const LIGHT_TEAL = "#E8F5F2";
-const CREAM = "#FFF9F4";
 const DARK = "#17201F";
-const MUTED = "#68706E";
 const WHITE = "#FFFFFF";
 
 export default function LoyaltyCollectionsScreen() {
@@ -167,7 +164,6 @@ export default function LoyaltyCollectionsScreen() {
             </Text>
           </Animated.View>
         ))}
-        <MadeBy />
       </ScrollView>
     </View>
   );

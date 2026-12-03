@@ -12,5 +12,6 @@
     ".expo/types/**/*.ts",
     "expo-env.d.ts",
     "app/menu-food/drinks.jsx"
-  ]
+  ],
+  "exclude": ["node_modules", "new-beam-application-local-updates"]
 }
